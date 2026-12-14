@@ -15,6 +15,7 @@ const config = {
 
   render: { roundPixels: true },
   scale: { mode: Phaser.Scale.RESIZE },
+  dom: { createContainer: true },
 
   scene: [IntroScene, Level1Scene, Level2Scene, Level3Scene]
 };

@@ -23,7 +23,12 @@ export default class Level3Scene extends Phaser.Scene {
     this.isRunning = false;
     this.autoRunning = false;
     this.completed = false;
+    this.level3Complete = false;
+    this.level4LoadToken = 0;
+    this.openingLevel4 = false;
+    this.autoNoticeOpen = false;
     this.lastResult = null;
+    this.autoOptimizeExpected = null;
 
     this.grid = this.add.grid(0, 0, 0, 0, 40, 40, 0x080e1b, 1, 0x17243a, 0.5).setDepth(-2);
     this.title = addCrispText(this, 0, 0, "LEVEL 3  /  THE QAOA LOOP", {
@@ -57,6 +62,15 @@ export default class Level3Scene extends Phaser.Scene {
     this.fireButton.background.on("pointerdown", () => this.runShotBatch());
     this.autoButton = this.createButton("AUTO-OPTIMIZE", 0x493587);
     this.autoButton.background.on("pointerdown", () => this.toggleAutoOptimize());
+    this.introButton = this.createButton("INTRO", 0x102439);
+    this.introButton.background.on("pointerdown", () => {
+      this.level4LoadToken++;
+      this.scene.start("Intro");
+    });
+    this.nextLevelButton = this.createButton("LEVEL 4 →", 0x087d70);
+    this.nextLevelButton.background.on("pointerdown", () => this.startLevel4());
+    this.nextLevelButton.background.setVisible(false);
+    this.nextLevelButton.label.setVisible(false);
     this.scoreText = addCrispText(this, 0, 0, "AVERAGE CUT: -- / 4", {
       fontFamily: "monospace",
       fontSize: "16px",
@@ -77,7 +91,7 @@ export default class Level3Scene extends Phaser.Scene {
       color: "#c084fc"
     }).setOrigin(0.5).setDepth(5);
     this.circuitLabel = addCrispText(this, 0, 0,
-      "Runs the circuit and measures 100 shots", {
+      "Green=0 Red=1 | Cyan=cut Gray=same", {
         fontFamily: "monospace",
         fontSize: "11px",
         color: "#d8c8ff",
@@ -85,9 +99,9 @@ export default class Level3Scene extends Phaser.Scene {
       }).setOrigin(0.5).setDepth(5);
     this.graphGraphics = this.add.graphics().setDepth(1);
     this.nodes = level3Graph.positions.map((position, index) => {
-      const glow = this.add.circle(0, 0, 30, 0x24d995, 0.12).setDepth(2);
+      const glow = this.add.circle(0, 0, 30, 0x24d995, 0.16).setDepth(2);
       const circle = this.add.circle(0, 0, 21, 0x126b4b)
-        .setStrokeStyle(3, 0x24d995).setDepth(3);
+        .setStrokeStyle(4, 0x24d995).setDepth(3);
       const label = addCrispText(this, 0, 0, `${String.fromCharCode(65 + index)}\n0`, {
         fontFamily: "monospace",
         fontSize: "12px",
@@ -137,7 +151,7 @@ export default class Level3Scene extends Phaser.Scene {
     this.sendPulse = this.add.circle(0, 0, 7, 0x60a5fa).setDepth(9).setVisible(false);
     this.returnPulse = this.add.circle(0, 0, 7, 0xc084fc).setDepth(9).setVisible(false);
 
-    this.createCompletionModal();
+    this.createAutoOptimizeNotice();
     this.scale.on("resize", gameSize => this.layout(gameSize.width, gameSize.height));
     this.layout(this.scale.width, this.scale.height);
     this.renderGraph(0);
@@ -206,8 +220,19 @@ export default class Level3Scene extends Phaser.Scene {
     const extraTight = compact && height < 460;
     const shortWide = !compact && height < 500;
     this.grid.setPosition(width / 2, height / 2).setSize(width, height);
-    this.title.setPosition(width / 2, 24)
-      .setFontSize(`${clamp(width * 0.03, 18, 30)}px`);
+    const navButtonWidth = compact ? 68 : 82;
+    this.title.setText(compact ? "LEVEL 3 / QAOA" : "LEVEL 3  /  THE QAOA LOOP")
+      .setPosition(width / 2, 24)
+      .setFontSize(`${compact ? 14 : clamp(width * 0.03, 18, 30)}px`)
+      .setWordWrapWidth(width - navButtonWidth - 32);
+    this.introButton.background.setPosition(width - navButtonWidth / 2 - 12, 24)
+      .setSize(navButtonWidth, 34);
+    this.introButton.label.setPosition(width - navButtonWidth / 2 - 12, 24)
+      .setFontSize(`${clamp(shortSide * 0.025, 11, 13)}px`);
+    this.nextLevelButton.background.setPosition(navButtonWidth / 2 + 12, 24)
+      .setSize(navButtonWidth + 18, 34);
+    this.nextLevelButton.label.setPosition(navButtonWidth / 2 + 12, 24)
+      .setFontSize(`${clamp(shortSide * 0.022, 10, 12)}px`);
     this.subtitle.setPosition(width / 2, 52)
       .setFontSize(`${clamp(shortSide * 0.035, 14, 18)}px`)
       .setWordWrapWidth(width - 28);
@@ -365,14 +390,14 @@ export default class Level3Scene extends Phaser.Scene {
       ? Math.max(graphRadius * 2 + 64, height * 0.25)
       : height * (shortWide ? 0.65 : 0.62);
     this.graphPanel.setPosition(graphX, graphCenterY).setSize(graphWidth, graphPanelHeight);
-    const nodeRadius = clamp(shortSide * 0.035, 13, 21);
+    const nodeRadius = clamp(shortSide * 0.045, 16, 24);
     this.nodes.forEach(node => {
       node.x = graphX + node.position.x * graphRadius;
       node.y = graphCenterY + node.position.y * graphRadius;
-      node.glow.setPosition(node.x, node.y).setRadius(nodeRadius + 8);
+      node.glow.setPosition(node.x, node.y).setRadius(nodeRadius + 10);
       node.circle.setPosition(node.x, node.y).setRadius(nodeRadius);
       node.label.setPosition(node.x, node.y)
-        .setFontSize(`${clamp(nodeRadius * 0.56, 9, 12)}px`);
+        .setFontSize(`${clamp(nodeRadius * 0.62, 10, 14)}px`);
     });
     this.renderGraph(this.lastResult?.bestState ?? 0);
 
@@ -398,20 +423,24 @@ export default class Level3Scene extends Phaser.Scene {
         .setVisible(showHistogram);
     });
 
-    this.layoutCompletionModal(width, height);
+    this.layoutAutoOptimizeNotice(width, height);
   }
 
   renderGraph(mask) {
     this.graphGraphics.clear();
     level3Graph.edges.forEach(([from, to]) => {
       const isCut = ((mask >> from) & 1) !== ((mask >> to) & 1);
-      this.graphGraphics.lineStyle(isCut ? 5 : 2, isCut ? 0x32e6d0 : 0x566b88, isCut ? 0.95 : 0.65);
+      if (isCut) {
+        this.graphGraphics.lineStyle(10, 0x32e6d0, 0.22);
+        this.graphGraphics.lineBetween(this.nodes[from].x, this.nodes[from].y, this.nodes[to].x, this.nodes[to].y);
+      }
+      this.graphGraphics.lineStyle(isCut ? 4 : 3, isCut ? 0x32e6d0 : 0x9aacbf, isCut ? 1 : 0.85);
       this.graphGraphics.lineBetween(this.nodes[from].x, this.nodes[from].y, this.nodes[to].x, this.nodes[to].y);
     });
     this.nodes.forEach((node, index) => {
       const bit = (mask >> index) & 1;
       node.circle.setFillStyle(bit ? 0x8c263c : 0x126b4b)
-        .setStrokeStyle(3, bit ? 0xff5268 : 0x24d995);
+        .setStrokeStyle(4, bit ? 0xff5268 : 0x24d995);
       node.glow.setFillStyle(bit ? 0xff5268 : 0x24d995);
       node.label.setText(`${String.fromCharCode(65 + index)}\n${bit}`);
     });
@@ -420,6 +449,7 @@ export default class Level3Scene extends Phaser.Scene {
   runShotBatch() {
     if (this.isRunning || this.completed) return;
     this.isRunning = true;
+    const batchWasAutoOptimized = this.autoRunning;
     this.batchCount++;
     const result = runShots(this.parameters, 100);
     this.lastResult = result;
@@ -455,13 +485,15 @@ export default class Level3Scene extends Phaser.Scene {
         if (result.averageCut >= targetAverage) {
           this.autoRunning = false;
           this.autoButton.label.setText("AUTO-OPTIMIZE");
-          this.showCompletion();
+          if (batchWasAutoOptimized) this.showAutoOptimizeNotice(true);
+          else this.showCompletion();
         } else if (this.autoRunning && this.batchCount < 20) {
           this.time.delayedCall(100, () => this.runShotBatch());
         } else if (this.autoRunning) {
           this.autoRunning = false;
           this.autoButton.label.setText("AUTO-OPTIMIZE");
           this.statusText.setText("Target not reached. Adjust the angles or try again.");
+          this.showAutoOptimizeNotice(false);
         }
       });
     };
@@ -501,83 +533,141 @@ export default class Level3Scene extends Phaser.Scene {
 
     this.autoRunning = true;
     this.batchCount = 0;
+    this.autoOptimizeExpected = null;
     this.autoButton.label.setText("STOP SEARCH");
     this.statusText.setText("Finding angles that improve the score...");
     const result = optimizeAngles();
+    this.autoOptimizeExpected = result.expectedCut;
     this.parameters = result.parameters;
     this.sliders.forEach(slider => this.updateSlider(slider));
     this.statusText.setText(`Best expected score: ${result.expectedCut.toFixed(2)} / 4. Running shots...`);
     this.runShotBatch();
   }
 
-  createCompletionModal() {
-    this.completionOverlay = this.add.rectangle(0, 0, 0, 0, 0x050a13, 0.92).setDepth(20);
-    this.completionPanel = this.add.rectangle(0, 0, 0, 0, 0x101b2d, 1)
-      .setStrokeStyle(2, 0x32e6d0).setDepth(21);
-    this.completionTitle = addCrispText(this, 0, 0, "LEVEL 3 COMPLETE", {
+  async startLevel4() {
+    if (!this.level3Complete || this.openingLevel4) return;
+    this.openingLevel4 = true;
+    const token = ++this.level4LoadToken;
+    this.nextLevelButton.label.setText("LOADING...");
+    try {
+      const { default: Level4Scene } = await import("./Level4Scene.js");
+      if (token !== this.level4LoadToken || !this.sys.isActive()) return;
+      if (!this.scene.manager.getScene("Level4")) {
+        this.scene.add("Level4", Level4Scene);
+      }
+      this.scene.start("Level4");
+    } catch (error) {
+      if (token !== this.level4LoadToken || !this.sys.isActive()) return;
+      console.error("Could not load Level 4.", error);
+      this.openingLevel4 = false;
+      this.nextLevelButton.label.setText("LEVEL 4 →");
+      this.statusText.setText("Level 4 could not load. Select LEVEL 4 to retry.")
+        .setVisible(true);
+    }
+  }
+
+  createAutoOptimizeNotice() {
+    this.autoNoticeOverlay = this.add.rectangle(0, 0, 0, 0, 0x050a13, 0.9).setDepth(30);
+    this.autoNoticeOverlay.setInteractive();
+    this.autoNoticePanel = this.add.rectangle(0, 0, 0, 0, 0x101b2d, 1)
+      .setStrokeStyle(2, 0x60a5fa).setDepth(31);
+    this.autoNoticeTitle = addCrispText(this, 0, 0, "AUTO-OPTIMIZE COMPLETE", {
       fontFamily: "monospace",
-      fontSize: "28px",
+      fontSize: "22px",
       fontStyle: "bold",
-      color: "#60e8d0",
+      color: "#93c5fd",
       align: "center"
-    }).setOrigin(0.5).setDepth(22);
-    this.completionMessage = addCrispText(this, 0, 0,
-      "Your quantum circuit improved the average cut score.", {
-        fontFamily: "Arial, sans-serif",
-        fontSize: "15px",
-        color: "#e0e8f2",
-        align: "center"
-      }).setOrigin(0.5).setDepth(22);
-    this.completionButton = this.add.rectangle(0, 0, 180, 44, 0x087d70)
+    }).setOrigin(0.5).setDepth(32);
+    this.autoNoticeMessage = addCrispText(this, 0, 0, "", {
+      fontFamily: "Arial, sans-serif",
+      fontSize: "15px",
+      color: "#e0e8f2",
+      align: "center"
+    }).setOrigin(0.5).setDepth(32);
+    this.autoNoticeButton = this.add.rectangle(0, 0, 160, 44, 0x087d70)
       .setStrokeStyle(1, 0x74f3dc)
-      .setInteractive({ useHandCursor: true }).setDepth(22);
-    this.completionButtonLabel = addCrispText(this, 0, 0, "BACK TO INTRO", {
+      .setInteractive({ useHandCursor: true }).setDepth(32);
+    this.autoNoticeButtonLabel = addCrispText(this, 0, 0, "VIEW RESULTS", {
       fontFamily: "monospace",
-      fontSize: "13px",
+      fontSize: "14px",
       fontStyle: "bold",
       color: "#ffffff"
-    }).setOrigin(0.5).setDepth(23);
-    this.completionButton.on("pointerdown", () => this.scene.start("Intro"));
+    }).setOrigin(0.5).setDepth(33);
+    this.autoNoticeButton.on("pointerdown", () => this.closeAutoOptimizeNotice());
     [
-      this.completionOverlay,
-      this.completionPanel,
-      this.completionTitle,
-      this.completionMessage,
-      this.completionButton,
-      this.completionButtonLabel
+      this.autoNoticeOverlay,
+      this.autoNoticePanel,
+      this.autoNoticeTitle,
+      this.autoNoticeMessage,
+      this.autoNoticeButton,
+      this.autoNoticeButtonLabel
     ].forEach(object => object.setVisible(false));
   }
 
-  layoutCompletionModal(width, height) {
-    if (!this.completed) return;
+  layoutAutoOptimizeNotice(width, height) {
+    if (!this.autoNoticeOpen) return;
     const centerX = width / 2;
     const centerY = height / 2;
     const panelWidth = Math.min(width - 32, 560);
     const panelHeight = Math.min(height - 32, 260);
-    this.completionOverlay.setPosition(centerX, centerY).setSize(width, height);
-    this.completionPanel.setPosition(centerX, centerY).setSize(panelWidth, panelHeight);
-    this.completionTitle.setPosition(centerX, centerY - 60)
-      .setFontSize(`${clamp(Math.min(width, height) * 0.06, 21, 28)}px`);
-    this.completionMessage.setPosition(centerX, centerY)
-      .setFontSize(`${clamp(Math.min(width, height) * 0.032, 12, 15)}px`)
-      .setWordWrapWidth(panelWidth - 36);
-    this.completionButton.setPosition(centerX, centerY + 70)
+    this.autoNoticeOverlay.setPosition(centerX, centerY).setSize(width, height)
+      .setInteractive(
+        new Phaser.Geom.Rectangle(0, 0, width, height),
+        Phaser.Geom.Rectangle.Contains
+      );
+    this.autoNoticePanel.setPosition(centerX, centerY).setSize(panelWidth, panelHeight);
+    this.autoNoticeTitle.setPosition(centerX, centerY - 58)
+      .setFontSize(`${clamp(Math.min(width, height) * 0.055, 19, 26)}px`)
+      .setWordWrapWidth(panelWidth - 32);
+    this.autoNoticeMessage.setPosition(centerX, centerY + 2)
+      .setFontSize(`${clamp(Math.min(width, height) * 0.034, 13, 16)}px`)
+      .setWordWrapWidth(panelWidth - 40);
+    this.autoNoticeButton.setPosition(centerX, centerY + 76)
       .setSize(clamp(width * 0.5, 150, 190), 42);
-    this.completionButtonLabel.setPosition(centerX, centerY + 70)
-      .setFontSize(`${clamp(Math.min(width, height) * 0.03, 12, 14)}px`);
+    this.autoNoticeButtonLabel.setPosition(centerX, centerY + 76)
+      .setFontSize(`${clamp(Math.min(width, height) * 0.032, 12, 14)}px`);
+  }
+
+  showAutoOptimizeNotice(reachedTarget) {
+    this.level3Complete = reachedTarget;
+    this.nextLevelButton.background.setVisible(reachedTarget);
+    this.nextLevelButton.label.setVisible(reachedTarget);
+    const expectedCut = this.autoOptimizeExpected?.toFixed(2) ?? "--";
+    this.autoNoticeTitle.setText(reachedTarget ? "AUTO-OPTIMIZE COMPLETE" : "SEARCH COMPLETE");
+    this.autoNoticeMessage.setText(reachedTarget
+      ? `Found angles with an expected cut of ${expectedCut} / 4. The sliders show those values; close this note to explore the graph and shot results.`
+      : `The best angles had an expected cut of ${expectedCut} / 4, but the shots missed the target this time. Close this note to explore the results or try again.`);
+    this.autoNoticeOpen = true;
+    [
+      this.autoNoticeOverlay,
+      this.autoNoticePanel,
+      this.autoNoticeTitle,
+      this.autoNoticeMessage,
+      this.autoNoticeButton,
+      this.autoNoticeButtonLabel
+    ].forEach(object => object.setVisible(true));
+    this.layoutAutoOptimizeNotice(this.scale.width, this.scale.height);
+  }
+
+  closeAutoOptimizeNotice() {
+    this.autoNoticeOpen = false;
+    this.autoNoticeOverlay.disableInteractive();
+    [
+      this.autoNoticeOverlay,
+      this.autoNoticePanel,
+      this.autoNoticeTitle,
+      this.autoNoticeMessage,
+      this.autoNoticeButton,
+      this.autoNoticeButtonLabel
+    ].forEach(object => object.setVisible(false));
   }
 
   showCompletion() {
     this.completed = true;
+    this.level3Complete = true;
     this.autoRunning = false;
-    [
-      this.completionOverlay,
-      this.completionPanel,
-      this.completionTitle,
-      this.completionMessage,
-      this.completionButton,
-      this.completionButtonLabel
-    ].forEach(object => object.setVisible(true));
-    this.layoutCompletionModal(this.scale.width, this.scale.height);
+    this.nextLevelButton.background.setVisible(true);
+    this.nextLevelButton.label.setVisible(true);
+    this.statusText.setText("Target reached. Continue to Level 4 whenever you're ready.");
   }
 }

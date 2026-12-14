@@ -60,7 +60,7 @@ export default class Level2Scene extends Phaser.Scene {
       color: "#32e6d0"
     }).setOrigin(0.5).setDepth(5);
     this.instructions = addCrispText(this, 0, 0,
-      "Toggle nodes to cut connections between different states. Reach the maximum.", {
+      "Click START or any node to begin. Reach the maximum cut.", {
         fontFamily: "monospace",
         fontSize: "14px",
         color: "#b6c7df",
@@ -97,9 +97,8 @@ export default class Level2Scene extends Phaser.Scene {
     this.startButton.background.on("pointerdown", () => {
       if (this.finished) {
         this.restartAttempt();
-      } else if (!this.started) {
-        this.started = true;
-        this.startButton.label.setText("IN PROGRESS");
+      } else {
+        this.startAttempt();
       }
     });
 
@@ -220,11 +219,18 @@ export default class Level2Scene extends Phaser.Scene {
   }
 
   toggleNode(node) {
-    if (!this.started || this.finished) return;
+    if (this.finished) return;
+    this.startAttempt();
     this.history.push(node.id);
     this.nodeBits[node.id] = this.nodeBits[node.id] === 0 ? 1 : 0;
     this.renderGraph();
     if (this.cutScore >= this.solution.score) this.endGame(true);
+  }
+
+  startAttempt() {
+    if (this.started || this.finished) return;
+    this.started = true;
+    this.startButton.label.setText("IN PROGRESS");
   }
 
   undo() {
