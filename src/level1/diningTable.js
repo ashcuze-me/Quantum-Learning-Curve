@@ -13,9 +13,7 @@ export function drawDiningTable(scene) {
     centerX, centerY, 510, 330, 0x20394d
   ).setStrokeStyle(2, 0x526b7e);
 
-  // Table centerpiece
-  scene.add.circle(centerX, centerY, 35, 0xc6a45b, 0.2);
-  scene.add.circle(centerX, centerY, 15, 0xc6a45b, 0.5);
+
 
   return { centerX, centerY };
 }

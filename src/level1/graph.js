@@ -8,11 +8,11 @@ export const people = [
   { id: 5, name: "Finn", color: "green", qubit: "|q5⟩" }
 ];
 
-// Every red person connects to every green person.
+// Connect every person to every other person
 export const edges = [];
 
-for (let i = 0; i < 3; i++) {
-  for (let j = 3; j < 6; j++) {
+for (let i = 0; i < people.length; i++) {
+  for (let j = i + 1; j < people.length; j++) {
     edges.push({
       from: i,
       to: j,

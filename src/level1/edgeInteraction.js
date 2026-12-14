@@ -1,6 +1,4 @@
 
-import Phaser from "phaser";
-
 export function drawEdges(scene, people, edges, onCut) {
   edges.forEach((edge) => {
     const a = people[edge.from];
@@ -9,26 +7,23 @@ export function drawEdges(scene, people, edges, onCut) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
 
-    // Glowing line
     const glow = scene.add.line(
-      a.x, a.y, 0, 0, dx, dy, 0xffd166, 0.2
+      a.x, a.y, 0, 0, dx, dy, 0xffbd59, 0.12
     );
     glow.setOrigin(0);
-    glow.setLineWidth(12);
+    glow.setLineWidth(13);
 
-    // Main connection line
     const line = scene.add.line(
-      a.x, a.y, 0, 0, dx, dy, 0xffd166, 1
+      a.x, a.y, 0, 0, dx, dy, 0xffbd59, 0.8
     );
     line.setOrigin(0);
     line.setLineWidth(3);
 
-    // Create a larger invisible clickable area
     const hitArea = scene.add.rectangle(
       (a.x + b.x) / 2,
       (a.y + b.y) / 2,
       Math.sqrt(dx * dx + dy * dy),
-      25,
+      24,
       0xffffff,
       0
     );
@@ -36,26 +31,46 @@ export function drawEdges(scene, people, edges, onCut) {
     hitArea.setRotation(Math.atan2(dy, dx));
     hitArea.setInteractive();
 
-    hitArea.on("pointerover", () => {
-      line.setLineWidth(7);
-      glow.setAlpha(0.65);
-    });
+    const show = () => {
+      if (edge.cut) return;
+      line.setLineWidth(5);
+      line.setAlpha(1);
+      glow.setAlpha(0.55);
+    };
 
-    hitArea.on("pointerout", () => {
+    const hide = () => {
+      if (edge.cut) return;
       line.setLineWidth(3);
-      glow.setAlpha(0.2);
-    });
+      line.setAlpha(0.8);
+      glow.setAlpha(0.12);
+    };
+
+    hitArea.on("pointerover", show);
+    hitArea.on("pointerout", hide);
 
     hitArea.on("pointerdown", () => {
       if (edge.cut) return;
 
       edge.cut = true;
+      line.setVisible(false);
+      glow.setVisible(false);
+      hitArea.disableInteractive();
 
-      line.destroy();
-      glow.destroy();
-      hitArea.destroy();
-
-      onCut();
+      onCut(edge);
     });
+
+    edge.show = () => {
+      edge.cut = false;
+      line.setVisible(true);
+      glow.setVisible(true);
+      hitArea.setInteractive();
+    };
+
+    edge.hide = () => {
+      edge.cut = true;
+      line.setVisible(false);
+      glow.setVisible(false);
+      hitArea.disableInteractive();
+    };
   });
 }
