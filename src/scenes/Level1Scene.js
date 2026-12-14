@@ -16,6 +16,7 @@ export default class Level1Scene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor("#090d16");
     this.state = new MaxCutState();
     this.snapshot = this.state.evaluate();
+    this.level2PromptShown = false;
 
     this.card = this.add.rectangle(0, 0, 0, 0, 0x0b1120, 0.46)
       .setStrokeStyle(1, 0x1e3a52)
@@ -352,7 +353,13 @@ export default class Level1Scene extends Phaser.Scene {
 
     this.modalButton.on("pointerover", () => this.modalButton.setFillStyle(0x5eead4));
     this.modalButton.on("pointerout", () => this.modalButton.setFillStyle(0x00d6b2));
-    this.modalButton.on("pointerdown", () => this.closeModal());
+    this.modalButton.on("pointerdown", () => {
+      if (this.modalMode === "level2") {
+        this.scene.start("Level2");
+      } else {
+        this.closeModal();
+      }
+    });
     this.flipButton.on("pointerover", () => this.flipButton.setFillStyle(0xffd36e));
     this.flipButton.on("pointerout", () => this.flipButton.setFillStyle(0xf0b84c));
     this.flipButton.on("pointerdown", () => this.flipCoin());
@@ -374,6 +381,7 @@ export default class Level1Scene extends Phaser.Scene {
     const panelWidth = Math.max(0, Math.min(width - 32, 620));
     const panelHeight = Math.min(height - 24, this.modalMode === "coin" ? 420 : 430);
     const isCoinHelp = this.modalMode === "coin";
+    const isLevel2 = this.modalMode === "level2";
 
     this.modalOverlay.setPosition(centerX, centerY).setSize(width, height)
       .setInteractive(
@@ -408,25 +416,31 @@ export default class Level1Scene extends Phaser.Scene {
     this.stopButton.setPosition(centerX + controlOffset, controlY).setSize(controlWidth, 42);
     this.stopButtonLabel.setPosition(centerX + controlOffset, controlY)
       .setFontSize(`${clamp(shortSide * 0.035, 13, 15)}px`);
-    this.modalButton.setPosition(centerX, isCoinHelp ? closeY : centerY + panelHeight * 0.42)
-      .setSize(clamp(width * 0.38, 120, 148), 40);
-    this.modalButtonLabel.setPosition(centerX, isCoinHelp ? closeY : centerY + panelHeight * 0.42)
+    const closeButtonY = isCoinHelp || isLevel2 ? closeY : centerY + panelHeight * 0.42;
+    this.modalButton.setPosition(centerX, closeButtonY)
+      .setSize(isLevel2 ? clamp(width * 0.5, 170, 220) : clamp(width * 0.38, 120, 148), 40);
+    this.modalButtonLabel.setPosition(centerX, closeButtonY)
       .setFontSize(`${clamp(shortSide * 0.035, 13, 15)}px`);
   }
 
   openModal(mode) {
     this.modalMode = mode;
     const isCoinHelp = mode === "coin";
+    const isLevel2 = mode === "level2";
 
     if (!isCoinHelp) {
       this.graphObjects.forEach(object => object.setVisible(false));
     }
 
-    this.modalTitle.setText(isCoinHelp ? "CLASSICAL BIT / QUANTUM QUBIT" : "HOW TO PLAY");
+    this.modalTitle.setText(isCoinHelp
+      ? "CLASSICAL BIT / QUANTUM QUBIT"
+      : isLevel2 ? "LEVEL 2 UNLOCKED" : "HOW TO PLAY");
     this.modalBody.setText(isCoinHelp
       ? "Use FLIP to compare a classical bit with a qubit. SPIN to explore, then STOP to measure."
-      : "Each circle represents a point in the game (A, B, C, or D). The number inside each circle shows its current value (0 or 1).\n\nThe lines connect the points and show how they are related.\n\nYour goal: Explore the connections and change the values to understand how the system works.\n\nFollow the instructions on the screen to make your next move!");
-    this.modalButtonLabel.setText(isCoinHelp ? "CLOSE" : "OK");
+      : isLevel2
+        ? "Target reached. Continue to Level 2: remove every connection between two red nodes before time runs out."
+        : "Each circle represents a point in the game (A, B, C, or D). The number inside each circle shows its current value (0 or 1).\n\nThe lines connect the points and show how they are related.\n\nYour goal: Explore the connections and change the values to understand how the system works.\n\nFollow the instructions on the screen to make your next move!");
+    this.modalButtonLabel.setText(isCoinHelp ? "CLOSE" : isLevel2 ? "START LEVEL 2" : "OK");
     [
       this.demoCoin,
       this.flipButton,
@@ -588,5 +602,9 @@ export default class Level1Scene extends Phaser.Scene {
         : `CUTS: ${snapshot.cutScore} / ${snapshot.totalEdges}    GOAL: ${snapshot.optimalCut}`);
     this.score.setColor(snapshot.isSolved ? "#78e6ad" : "#00d6b2");
     drawEdges(this.edgeGraphics, this.positions, snapshot.edgeStates);
+    if (snapshot.isSolved && !this.level2PromptShown) {
+      this.level2PromptShown = true;
+      this.openModal("level2");
+    }
   }
 }
