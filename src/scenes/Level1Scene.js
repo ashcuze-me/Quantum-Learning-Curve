@@ -64,16 +64,31 @@ export default class Level1Scene extends Phaser.Scene {
       .setInteractive(new Phaser.Geom.Rectangle(0, 0, 700, 36), Phaser.Geom.Rectangle.Contains)
       .setDepth(5);
     this.instructionHitArea.on("pointerover", () => {
+      this.input.setDefaultCursor("pointer");
+      this.instructionPulse.pause();
+      this.greenInstruction.setAlpha(1);
+      this.redInstruction.setAlpha(1);
+      this.instructionUnderline.setAlpha(1);
       this.instructions.setColor("#ffffff");
       this.greenInstruction.setColor("#86efac");
       this.redInstruction.setColor("#ffadb3");
     });
     this.instructionHitArea.on("pointerout", () => {
+      this.input.setDefaultCursor("default");
+      this.instructionPulse.resume();
       this.instructions.setColor("#60e8d0");
       this.greenInstruction.setColor("#4ade80");
       this.redInstruction.setColor("#ff7780");
     });
     this.instructionHitArea.on("pointerdown", () => this.openModal("coin"));
+    this.instructionPulse = this.tweens.add({
+      targets: [this.greenInstruction, this.redInstruction, this.instructionUnderline],
+      alpha: { from: 0.62, to: 1 },
+      duration: 900,
+      ease: "Sine.easeInOut",
+      yoyo: true,
+      repeat: -1
+    });
 
     this.bitstring = addCrispText(this, 0, 0, "", {
       fontFamily: "monospace",

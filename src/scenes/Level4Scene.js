@@ -97,7 +97,12 @@ export default class Level4Scene extends Phaser.Scene {
       .createFromHTML(level4Markup)
       .setOrigin(0)
       .setDepth(100);
-    this.layout = () => this.domElement.setSize(this.scale.width, this.scale.height);
+    this.layout = (gameSize = this.scale) => {
+      this.domElement.node.style.display = "block";
+      this.domElement.node.style.width = `${gameSize.width}px`;
+      this.domElement.node.style.height = `${gameSize.height}px`;
+      this.domElement.updateSize();
+    };
     this.scale.on("resize", this.layout);
     this.layout();
 
