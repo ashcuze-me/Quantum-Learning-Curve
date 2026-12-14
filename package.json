@@ -1,0 +1,29 @@
+{
+  "name": "quantum-learning-curve",
+  "version": "1.0.0",
+  "description": "Learn-a-thon Repository Project",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashcuze-me/Quantum-Learning-Curve.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ashcuze-me/Quantum-Learning-Curve/issues"
+  },
+  "homepage": "https://github.com/ashcuze-me/Quantum-Learning-Curve#readme",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  },
+  "type": "module"
+}
