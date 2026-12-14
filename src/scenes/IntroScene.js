@@ -76,14 +76,28 @@ export default class IntroScene extends Phaser.Scene {
       color: "#d9fff8"
     }).setOrigin(0.5);
 
+    this.aboutButton = this.add.rectangle(0, 0, 120, 48, 0x102439)
+      .setStrokeStyle(1, 0x00d6b2)
+      .setInteractive({ useHandCursor: true });
+    this.aboutLabel = addCrispText(this, 0, 0, "ABOUT", {
+      fontFamily: "monospace",
+      fontSize: "14px",
+      fontStyle: "bold",
+      color: "#d9fff8"
+    }).setOrigin(0.5);
+
     this.playButton.on("pointerover", () => this.playButton.setFillStyle(0x5eead4));
     this.playButton.on("pointerout", () => this.playButton.setFillStyle(0x00d6b2));
     this.playButton.on("pointerdown", () => this.scene.start("Level1"));
     this.helpButton.on("pointerover", () => this.helpButton.setFillStyle(0x145044));
     this.helpButton.on("pointerout", () => this.helpButton.setFillStyle(0x102439));
     this.helpButton.on("pointerdown", () => this.openHelp());
+    this.aboutButton.on("pointerover", () => this.aboutButton.setFillStyle(0x145044));
+    this.aboutButton.on("pointerout", () => this.aboutButton.setFillStyle(0x102439));
+    this.aboutButton.on("pointerdown", () => this.openAbout());
 
     this.createHelpModal();
+    this.createAboutModal();
 
     this.scale.on("resize", gameSize => this.layout(gameSize.width, gameSize.height));
     this.layout(this.scale.width, this.scale.height);
@@ -115,11 +129,19 @@ export default class IntroScene extends Phaser.Scene {
       .setFontSize(`${clamp(shortSide * 0.03, 12, 15)}px`)
       .setWordWrapWidth(panelWidth - 28);
 
-    const playWidth = clamp(width * 0.42, 150, 184);
-    const helpWidth = clamp(width * 0.3, 104, 132);
-    const gap = 10;
-    const helpX = centerX - (playWidth + gap) / 2;
-    const playX = centerX + (helpWidth + gap) / 2;
+    const gap = 8;
+    const desiredWidths = [
+      clamp(width * 0.24, 84, 120),
+      clamp(width * 0.36, 140, 184),
+      clamp(width * 0.24, 84, 120)
+    ];
+    const desiredTotal = desiredWidths.reduce((sum, buttonWidth) => sum + buttonWidth, 0) + gap * 2;
+    const widthScale = Math.min(1, (width - 24) / desiredTotal);
+    const [helpWidth, playWidth, aboutWidth] = desiredWidths.map(buttonWidth => buttonWidth * widthScale);
+    const totalWidth = helpWidth + playWidth + aboutWidth + gap * 2;
+    const helpX = centerX - totalWidth / 2 + helpWidth / 2;
+    const playX = helpX + helpWidth / 2 + gap + playWidth / 2;
+    const aboutX = playX + playWidth / 2 + gap + aboutWidth / 2;
     const buttonY = height * 0.89;
     this.playButton.setPosition(playX, buttonY).setSize(playWidth, 48);
     this.playLabel.setPosition(playX, buttonY)
@@ -127,7 +149,11 @@ export default class IntroScene extends Phaser.Scene {
     this.helpButton.setPosition(helpX, buttonY).setSize(helpWidth, 48);
     this.helpLabel.setPosition(helpX, buttonY)
       .setFontSize(`${clamp(shortSide * 0.03, 12, 14)}px`);
+    this.aboutButton.setPosition(aboutX, buttonY).setSize(aboutWidth, 48);
+    this.aboutLabel.setPosition(aboutX, buttonY)
+      .setFontSize(`${clamp(shortSide * 0.03, 12, 14)}px`);
     this.layoutHelpModal(width, height);
+    this.layoutAboutModal(width, height);
   }
 
   createHelpModal() {
@@ -211,5 +237,84 @@ export default class IntroScene extends Phaser.Scene {
   closeHelp() {
     this.helpOverlay.disableInteractive();
     this.helpModalObjects.forEach(object => object.setVisible(false));
+  }
+
+  createAboutModal() {
+    this.aboutOverlay = this.add.rectangle(0, 0, 0, 0, 0x030711, 0.96)
+      .setDepth(10)
+      .setInteractive();
+    this.aboutPanel = this.add.rectangle(0, 0, 0, 0, 0x101b2d, 1)
+      .setStrokeStyle(2, 0x00a992)
+      .setDepth(11);
+    this.aboutTitle = addCrispText(this, 0, 0, "ABOUT THE GAME", {
+      fontFamily: "monospace",
+      fontSize: "18px",
+      fontStyle: "bold",
+      color: "#60e8d0",
+      align: "center"
+    }).setOrigin(0.5).setDepth(12);
+    this.aboutBody = addCrispText(this, 0, 0,
+      "Qubits is an interactive introduction to classical and quantum computing.\n\nStart by solving a classical graph puzzle. Then explore how qubits, measurement shots, and QAOA can help search for strong solutions.\n\nNo prior quantum-computing experience is needed — experiment with each level and learn by playing.", {
+        fontFamily: "Arial, sans-serif",
+        fontSize: "15px",
+        color: "#e0e8f2",
+        align: "center",
+        lineSpacing: 4
+      }).setOrigin(0.5).setDepth(12);
+    this.aboutCloseButton = this.add.rectangle(0, 0, 148, 42, 0x00d6b2)
+      .setStrokeStyle(1, 0x8fffea)
+      .setInteractive({ useHandCursor: true })
+      .setDepth(12);
+    this.aboutCloseLabel = addCrispText(this, 0, 0, "CLOSE", {
+      fontFamily: "monospace",
+      fontSize: "15px",
+      fontStyle: "bold",
+      color: "#06131c"
+    }).setOrigin(0.5).setDepth(13);
+
+    this.aboutCloseButton.on("pointerover", () => this.aboutCloseButton.setFillStyle(0x5eead4));
+    this.aboutCloseButton.on("pointerout", () => this.aboutCloseButton.setFillStyle(0x00d6b2));
+    this.aboutCloseButton.on("pointerdown", () => this.closeAbout());
+    this.aboutModalObjects = [
+      this.aboutOverlay,
+      this.aboutPanel,
+      this.aboutTitle,
+      this.aboutBody,
+      this.aboutCloseButton,
+      this.aboutCloseLabel
+    ];
+    this.aboutModalObjects.forEach(object => object.setVisible(false));
+  }
+
+  layoutAboutModal(width, height) {
+    if (!this.aboutPanel) return;
+
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const shortSide = Math.min(width, height);
+    const panelWidth = Math.max(0, Math.min(width - 32, 620));
+    const panelHeight = Math.min(height - 24, 430);
+    this.aboutOverlay.setPosition(centerX, centerY).setSize(width, height);
+    this.aboutPanel.setPosition(centerX, centerY).setSize(panelWidth, panelHeight);
+    this.aboutTitle.setPosition(centerX, centerY - panelHeight * 0.4)
+      .setFontSize(`${clamp(shortSide * 0.04, 14, 18)}px`);
+    this.aboutBody.setPosition(centerX, centerY - panelHeight * 0.02)
+      .setFontSize(`${clamp(shortSide * 0.034, 13, 16)}px`)
+      .setWordWrapWidth(panelWidth - 36);
+    this.aboutCloseButton.setPosition(centerX, centerY + panelHeight * 0.42)
+      .setSize(clamp(width * 0.38, 120, 148), 40);
+    this.aboutCloseLabel.setPosition(centerX, centerY + panelHeight * 0.42)
+      .setFontSize(`${clamp(shortSide * 0.035, 13, 15)}px`);
+  }
+
+  openAbout() {
+    this.closeHelp();
+    this.aboutOverlay.setInteractive();
+    this.aboutModalObjects.forEach(object => object.setVisible(true));
+  }
+
+  closeAbout() {
+    this.aboutOverlay.disableInteractive();
+    this.aboutModalObjects.forEach(object => object.setVisible(false));
   }
 }

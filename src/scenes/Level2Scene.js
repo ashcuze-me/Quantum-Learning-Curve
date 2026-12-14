@@ -276,11 +276,13 @@ export default class Level2Scene extends Phaser.Scene {
   endGame(success) {
     if (this.finished) return;
     this.finished = true;
+    this.won = success;
     if (!success) this.attempts++;
 
     const { width, height } = this.scale;
     this.gameOverOverlay = this.add.rectangle(width / 2, height / 2, width, height, 0x050a13, 0.91)
-      .setDepth(20);
+      .setDepth(20)
+      .setInteractive();
     this.gameOverTitle = addCrispText(this, width / 2, 0, "", {
       fontFamily: "monospace",
       fontSize: `${clamp(Math.min(width, height) * 0.07, 24, 38)}px`,
@@ -301,9 +303,13 @@ export default class Level2Scene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(21);
 
     this.retryButton = this.createButton(success ? "PLAY AGAIN" : "RETRY", 0x087d70, 22, 160);
+    this.retryCanClickAt = this.time.now + 250;
     this.retryPointerHandler = pointer => {
+      if (this.time.now < this.retryCanClickAt) return;
       const bounds = this.retryButton.background.getBounds();
-      if (bounds.contains(pointer.worldX, pointer.worldY)) this.restartAttempt();
+      if (!bounds.contains(pointer.worldX, pointer.worldY)) return;
+      if (this.won) this.scene.start("Level3");
+      else this.restartAttempt();
     };
     this.input.on("pointerdown", this.retryPointerHandler);
     this.quantumButton = this.createButton("SOLVE USING QUANTUM ALGORITHM", 0x493587, 22, 300);
@@ -321,7 +327,7 @@ export default class Level2Scene extends Phaser.Scene {
     this.gameOverScore.setText(success
       ? `MAX CUT: ${this.cutScore} / ${this.edges.length}`
       : `ATTEMPT ${this.attempts} COMPLETE  |  BEST CUT: ${this.solution.score} / ${this.edges.length}`);
-    this.retryButton.label.setText(success ? "PLAY AGAIN" : "RETRY");
+    this.retryButton.label.setText(success ? "NEXT: LEVEL 3" : "RETRY");
     this.layoutEndGame(width, height);
     [
       this.gameOverOverlay,
@@ -413,7 +419,7 @@ export default class Level2Scene extends Phaser.Scene {
     const applyNextBit = () => {
       if (index >= this.nodes.length) {
         this.solverStatus.setText(`QUANTUM SOLUTION: MAX CUT ${this.solution.score} / ${this.edges.length}`);
-        this.startButton.label.setText("PLAY AGAIN");
+        this.showLevelComplete();
         return;
       }
 
@@ -434,4 +440,31 @@ export default class Level2Scene extends Phaser.Scene {
     applyNextBit();
   }
 
+  showLevelComplete() {
+    this.won = true;
+    this.retryCanClickAt = this.time.now + 250;
+    this.gameOverOverlay.setInteractive();
+    this.gameOverTitle.setText("MAX CUT REACHED");
+    this.gameOverTitle.setColor("#32e6d0");
+    this.gameOverMessage.setText("You found the maximum cut. Continue to Level 3 to explore QAOA.");
+    this.gameOverScore.setText(`MAX CUT: ${this.cutScore} / ${this.edges.length}`);
+    this.retryButton.label.setText("NEXT: LEVEL 3");
+    this.retryPointerHandler = this.retryPointerHandler ?? (pointer => {
+      if (this.time.now < this.retryCanClickAt) return;
+      const bounds = this.retryButton.background.getBounds();
+      if (bounds.contains(pointer.worldX, pointer.worldY) && this.won) {
+        this.scene.start("Level3");
+      }
+    });
+    this.input.on("pointerdown", this.retryPointerHandler);
+    [
+      this.gameOverOverlay,
+      this.gameOverTitle,
+      this.gameOverMessage,
+      this.gameOverScore,
+      this.retryButton.background,
+      this.retryButton.label
+    ].forEach(object => object.setVisible(true));
+    this.layoutEndGame(this.scale.width, this.scale.height);
+  }
 }

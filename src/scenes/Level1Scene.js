@@ -17,6 +17,8 @@ export default class Level1Scene extends Phaser.Scene {
     this.state = new MaxCutState();
     this.snapshot = this.state.evaluate();
     this.level2PromptShown = false;
+    this.level1Solved = false;
+    this.completionTimer = null;
 
     this.card = this.add.rectangle(0, 0, 0, 0, 0x0b1120, 0.46)
       .setStrokeStyle(1, 0x1e3a52)
@@ -81,7 +83,9 @@ export default class Level1Scene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     this.edgeGraphics = this.add.graphics().setDepth(1);
-    this.players = drawNodes(this, index => this.updateState(this.state.toggleNode(index)));
+    this.players = drawNodes(this, index => {
+      if (!this.level1Solved) this.updateState(this.state.toggleNode(index));
+    });
 
     this.score = addCrispText(this, 0, 0, "", {
       fontFamily: "monospace",
@@ -103,7 +107,13 @@ export default class Level1Scene extends Phaser.Scene {
 
     this.resetBackground.on("pointerover", () => this.resetBackground.setFillStyle(0x145044));
     this.resetBackground.on("pointerout", () => this.resetBackground.setFillStyle(0x102439));
-    this.resetBackground.on("pointerdown", () => this.updateState(this.state.reset()));
+    this.resetBackground.on("pointerdown", () => {
+      this.completionTimer?.remove();
+      this.completionTimer = null;
+      this.level1Solved = false;
+      this.level2PromptShown = false;
+      this.updateState(this.state.reset());
+    });
 
     this.helpButton = this.add.circle(0, 0, 18, 0x102c3c)
       .setStrokeStyle(2, 0x00d6b2)
@@ -604,7 +614,11 @@ export default class Level1Scene extends Phaser.Scene {
     drawEdges(this.edgeGraphics, this.positions, snapshot.edgeStates);
     if (snapshot.isSolved && !this.level2PromptShown) {
       this.level2PromptShown = true;
-      this.openModal("level2");
+      this.level1Solved = true;
+      this.completionTimer = this.time.delayedCall(3000, () => {
+        this.completionTimer = null;
+        if (this.sys.isActive() && this.snapshot.isSolved) this.openModal("level2");
+      });
     }
   }
 }
