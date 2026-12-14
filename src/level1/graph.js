@@ -1,22 +1,45 @@
-
-export const people = [
-  { id: 0, name: "Alex", color: "red", qubit: "|q0⟩" },
-  { id: 1, name: "Blake", color: "red", qubit: "|q1⟩" },
-  { id: 2, name: "Chris", color: "red", qubit: "|q2⟩" },
-  { id: 3, name: "Dana", color: "green", qubit: "|q3⟩" },
-  { id: 4, name: "Evan", color: "green", qubit: "|q4⟩" },
-  { id: 5, name: "Finn", color: "green", qubit: "|q5⟩" }
+export const edges = [
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [3, 0],
+  [0, 2]
 ];
 
-// Connect every person to every other person
-export const edges = [];
+const optimalCut = 4;
 
-for (let i = 0; i < people.length; i++) {
-  for (let j = i + 1; j < people.length; j++) {
-    edges.push({
-      from: i,
-      to: j,
-      cut: false
-    });
+export class MaxCutState {
+  constructor() {
+    this.nodeBits = [0, 0, 0, 0];
+  }
+
+  toggleNode(index) {
+    if (index < 0 || index >= this.nodeBits.length) return this.evaluate();
+    this.nodeBits[index] = this.nodeBits[index] === 0 ? 1 : 0;
+    return this.evaluate();
+  }
+
+  reset() {
+    this.nodeBits.fill(0);
+    return this.evaluate();
+  }
+
+  evaluate() {
+    const edgeStates = edges.map(([u, v]) => ({
+      u,
+      v,
+      isCut: this.nodeBits[u] !== this.nodeBits[v]
+    }));
+    const cutScore = edgeStates.filter(edge => edge.isCut).length;
+
+    return {
+      nodeBits: [...this.nodeBits],
+      edgeStates,
+      cutScore,
+      totalEdges: edges.length,
+      optimalCut,
+      bitstring: this.nodeBits.join(""),
+      isSolved: cutScore >= optimalCut
+    };
   }
 }

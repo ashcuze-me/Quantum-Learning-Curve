@@ -1,5 +1,6 @@
 
 import Phaser from "phaser";
+import IntroScene from "./scenes/IntroScene";
 import Level1Scene from "./scenes/Level1Scene";
 import "./styles/level1.css";
 
@@ -8,14 +9,12 @@ const config = {
   width: 900,
   height: 620,
   parent: "app",
-  backgroundColor: "#0b1424",
+  backgroundColor: "#090d16",
 
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH
-  },
+  render: { roundPixels: true },
+  scale: { mode: Phaser.Scale.RESIZE },
 
-  scene: [Level1Scene]
+  scene: [IntroScene, Level1Scene]
 };
 
 new Phaser.Game(config);
