@@ -229,10 +229,6 @@ export default class Level3Scene extends Phaser.Scene {
       .setSize(navButtonWidth, 34);
     this.introButton.label.setPosition(width - navButtonWidth / 2 - 12, 24)
       .setFontSize(`${clamp(shortSide * 0.025, 11, 13)}px`);
-    this.nextLevelButton.background.setPosition(navButtonWidth / 2 + 12, 24)
-      .setSize(navButtonWidth + 18, 34);
-    this.nextLevelButton.label.setPosition(navButtonWidth / 2 + 12, 24)
-      .setFontSize(`${clamp(shortSide * 0.022, 10, 12)}px`);
     this.subtitle.setPosition(width / 2, 52)
       .setFontSize(`${clamp(shortSide * 0.035, 14, 18)}px`)
       .setWordWrapWidth(width - 28);
@@ -408,9 +404,17 @@ export default class Level3Scene extends Phaser.Scene {
       ? tight ? clamp(height * 0.045, 18, 26) : clamp(height * 0.07, 32, 64)
       : shortWide ? clamp(height * 0.05, 18, 26) : clamp(height * 0.13, 60, 90);
     const showHistogram = height >= 560;
+    const histogramHeadingY = baseline - maxBarHeight - 18;
     this.histogramHeading.setVisible(showHistogram);
-    this.histogramHeading.setPosition(width / 2, baseline - maxBarHeight - 18)
+    this.histogramHeading.setPosition(width / 2, histogramHeadingY)
       .setFontSize(`${clamp(shortSide * 0.018, 8, 11)}px`);
+    const nextButtonWidth = clamp(width * 0.18, 102, 140);
+    const nextButtonX = width - 16 - nextButtonWidth / 2;
+    const nextButtonY = histogramHeadingY - 35;
+    this.nextLevelButton.background.setPosition(nextButtonX, nextButtonY)
+      .setSize(nextButtonWidth, 36);
+    this.nextLevelButton.label.setPosition(nextButtonX, nextButtonY)
+      .setFontSize(`${clamp(shortSide * 0.024, 10, 13)}px`);
     this.histogramBars.forEach((bar, state) => {
       const x = 18 + spacing * (state + 0.5);
       bar.setPosition(x, baseline).setSize(Math.max(4, spacing * 0.52), 1);
